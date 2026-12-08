@@ -233,13 +233,12 @@ struct ContentView: View {
                 }
             }
 
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(Color(nsColor: .controlBackgroundColor))
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .padding(.horizontal, 9)
+            .padding(.vertical, 7)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke(Color.primary.opacity(0.07), lineWidth: 0.6)
             )
             .padding(.horizontal, 10)
             .padding(.top, 8)
@@ -278,7 +277,6 @@ struct ContentView: View {
         NavigationStack(path: $navPath) {
             VStack(spacing: 0) {
                 statusBar
-                Divider()
 
                 if catalog.isLoading && basePackages.isEmpty {
                     Spacer()
@@ -360,15 +358,17 @@ struct ContentView: View {
                             .frame(width: 66)
                         }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(Color(nsColor: .controlBackgroundColor).opacity(0.4))
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 9)
+                    .background(.regularMaterial)
+                    .overlay(alignment: .bottom) { Divider().opacity(0.45) }
 
                     if filteredPackages.isEmpty {
                         Spacer()
                         VStack(spacing: 12) {
                             Image(systemName: appliedSearchText.isEmpty ? (selection == .section(.updates) ? "checkmark.seal" : "tray") : "magnifyingglass")
-                                .font(.system(size: 36, weight: .light))
+                                .font(.system(size: 40, weight: .light))
+                                .symbolRenderingMode(.hierarchical)
                                 .foregroundStyle(.tertiary)
                             Text(appliedSearchText.isEmpty ? emptyStateText : LF("\"%@\" 검색 결과가 없습니다", appliedSearchText))
                                 .font(.system(size: 13, weight: .medium))
@@ -386,7 +386,7 @@ struct ContentView: View {
 
 
 
-                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 240, maximum: 300), spacing: 14)], spacing: 14) {
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 250, maximum: 320), spacing: 16)], spacing: 16) {
                                     ForEach(pagedPackages) { pkg in
                                         PackageCardView(
                                             pkg: pkg,
@@ -434,6 +434,7 @@ struct ContentView: View {
                     }
                 }
             }
+            .background(Color(nsColor: .underPageBackgroundColor))
             .navigationTitle(selection.displayName)
             .navigationDestination(for: BrewPackage.self) { pkg in
                 PackageDetailView(pkg: pkg, rank: ranks[pkg.name], brew: brew)
@@ -506,7 +507,8 @@ struct ContentView: View {
             .foregroundStyle(.secondary)
             .help(L("상태 새로고침"))
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 11)
+        .background(.bar)
     }
 }
