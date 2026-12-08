@@ -4,7 +4,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-VERSION="${1:-1.0.0}"
+# Single source of truth for the release version: the Cask ships the same tag.
+VERSION="${1:-$(sed -n 's/^[[:space:]]*version "\(.*\)"/\1/p' Casks/brew-manager.rb)}"
+VERSION="${VERSION:-1.0.0}"
 APP_NAME="Brew Manager"
 BUNDLE_ID="com.mrkanho.brewmanager"
 
