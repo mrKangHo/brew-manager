@@ -16,84 +16,55 @@ struct PackageCardView: View {
     @State private var isHovered = false
 
     private var category: PackageCategory { pkg.category }
+    private let cornerRadius: CGFloat = 16
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 10) {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(alignment: .top, spacing: 12) {
                 iconView
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 5) {
                     Text(pkg.displayName)
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 14, weight: .semibold))
+                        .tracking(-0.1)
                         .lineLimit(1)
 
-                    HStack(spacing: 4) {
-                        Text(pkg.kind == .formula ? "Formula" : "Cask")
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-
-                        HStack(spacing: 3) {
-                            Image(systemName: category.systemImage)
-                                .font(.system(size: 8))
-                            Text(category.displayName)
-                                .font(.system(size: 8, weight: .medium))
-                        }
-                        .foregroundStyle(category.accentColor)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(category.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    HStack(spacing: 5) {
+                        kindBadge
+                        categoryBadge
                     }
                 }
 
                 Spacer(minLength: 0)
 
                 if let rank {
-                    Text("#\(rank)")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundStyle(.blue)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.blue.opacity(0.1), in: Capsule())
+                    rankBadge(rank)
                 }
             }
 
             Text(pkg.desc.isEmpty ? L("설명 없음") : pkg.desc)
-                .font(.system(size: 11))
+                .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxHeight: .infinity, alignment: .topLeading)
 
-            Divider()
-
-            HStack {
-                Spacer()
-                actionView
-            }
+            actionView
         }
-        .padding(12)
-        .frame(height: 155)
-        .background(
-            ZStack {
-                Color(nsColor: .controlBackgroundColor).opacity(isHovered ? 0.95 : 0.75)
-                LinearGradient(
-                    colors: [category.accentColor.opacity(isHovered ? 0.08 : 0.03), Color.clear],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            }
+        .padding(14)
+        .frame(height: 162)
+        .background(cardBackground)
+        .overlay(cardBorder)
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .shadow(
+            color: .black.opacity(isHovered ? 0.10 : 0.04),
+            radius: isHovered ? 12 : 3,
+            x: 0,
+            y: isHovered ? 5 : 1
         )
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(isHovered ? category.accentColor.opacity(0.5) : Color.primary.opacity(0.08), lineWidth: isHovered ? 1.5 : 1)
-        )
-        .shadow(color: .black.opacity(isHovered ? 0.08 : 0.03), radius: isHovered ? 6 : 2, x: 0, y: isHovered ? 3 : 1)
-        .scaleEffect(isHovered ? 1.015 : 1.0)
-        .animation(.spring(response: 0.25, dampingFraction: 0.8), value: isHovered)
-        .contentShape(Rectangle())
+        .scaleEffect(isHovered ? 1.012 : 1)
+        .animation(.spring(response: 0.28, dampingFraction: 0.82), value: isHovered)
+        .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .onTapGesture { onSelect() }
         .onHover { hovering in
             isHovered = hovering
@@ -101,7 +72,64 @@ struct PackageCardView: View {
         }
     }
 
-    @ViewBuilder
+    private var cardBackground: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(Color(nsColor: .controlBackgroundColor).opacity(isHovered ? 0.98 : 0.82))
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            category.accentColor.opacity(isHovered ? 0.13 : 0.05),
+                            Color.clear,
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        }
+    }
+
+    private var cardBorder: some View {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .stroke(
+                isHovered ? category.accentColor.opacity(0.45) : Color.primary.opacity(0.07),
+                lineWidth: isHovered ? 1.2 : 0.8
+            )
+    }
+
+    private var kindBadge: some View {
+        Text(pkg.kind == .formula ? "Formula" : "Cask")
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Color.primary.opacity(0.06), in: Capsule())
+    }
+
+    private var categoryBadge: some View {
+        HStack(spacing: 3) {
+            Image(systemName: category.systemImage)
+                .font(.system(size: 8, weight: .semibold))
+            Text(category.displayName)
+                .font(.system(size: 9, weight: .medium))
+        }
+        .foregroundStyle(category.accentColor)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(category.accentColor.opacity(0.13), in: Capsule())
+    }
+
+    private func rankBadge(_ rank: Int) -> some View {
+        Text("#\(rank)")
+            .font(.system(size: 10, weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(Color.primary.opacity(0.05), in: Capsule())
+    }
+
     private var iconView: some View {
         Group {
             if let url = pkg.iconURL {
@@ -116,21 +144,23 @@ struct PackageCardView: View {
                 fallbackIcon
             }
         }
-        .frame(width: 38, height: 38)
-        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .shadow(color: .black.opacity(0.1), radius: 3, x: 0, y: 1.5)
+        .frame(width: 44, height: 44)
+        .background(Color(nsColor: .windowBackgroundColor).opacity(0.6))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .shadow(color: .black.opacity(0.10), radius: 4, x: 0, y: 2)
         .overlay(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(Color.primary.opacity(0.07), lineWidth: 0.6)
         )
     }
 
     private var fallbackIcon: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(Color(nsColor: .controlBackgroundColor))
             Image(systemName: pkg.kind == .formula ? "terminal" : "app.badge")
-                .font(.system(size: 18, weight: .medium))
+                .font(.system(size: 19, weight: .medium))
+                .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(.secondary)
         }
     }
@@ -139,15 +169,21 @@ struct PackageCardView: View {
     private var actionView: some View {
         switch state {
         case .notInstalled:
-            Button(L("설치"), action: onInstall)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .disabled(!brewInstalled)
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                Button(L("설치"), action: onInstall)
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                    .disabled(!brewInstalled)
+            }
         case .installed:
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
                 if isOutdated {
                     Button(L("업데이트"), action: onUpdate)
                         .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.capsule)
                         .controlSize(.small)
                 } else {
                     Label(L("설치됨"), systemImage: "checkmark.circle.fill")
@@ -156,26 +192,32 @@ struct PackageCardView: View {
                 }
                 Button(L("삭제"), role: .destructive, action: onUninstall)
                     .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
                     .controlSize(.small)
             }
         case .working(let msg):
-            HStack(spacing: 6) {
+            HStack(spacing: 7) {
+                Spacer(minLength: 0)
                 ProgressView().controlSize(.small)
-                Text(msg).font(.system(size: 10)).foregroundStyle(.secondary)
+                Text(msg).font(.system(size: 10.5)).foregroundStyle(.secondary)
             }
         case .failed(let msg):
-            HStack(spacing: 6) {
+            HStack(spacing: 7) {
+                Spacer(minLength: 0)
                 Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red)
                 Button(L("재시도"), action: onInstall)
                     .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
                     .controlSize(.small)
             }
             .help(msg)
         case .permissionNeeded(let msg):
-            HStack(spacing: 6) {
+            HStack(spacing: 7) {
+                Spacer(minLength: 0)
                 Image(systemName: "lock.circle.fill").foregroundStyle(.orange)
                 Button(L("권한 설정"), action: onOpenPermissionSettings)
                     .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
                     .controlSize(.small)
             }
             .help(msg)
