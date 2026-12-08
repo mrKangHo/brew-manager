@@ -10,6 +10,11 @@ let package = Package(
             name: "HomeBrewInstaller",
             path: "Sources/HomeBrewInstaller",
             resources: [.process("Resources")]
+        ),
+        .testTarget(
+            name: "HomeBrewInstallerTests",
+            dependencies: ["HomeBrewInstaller"],
+            path: "Tests/HomeBrewInstallerTests"
         )
     ]
 )
