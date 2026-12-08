@@ -10,4 +10,8 @@ final class BrewCatalogRepositoryImpl: BrewCatalogRepositoryProtocol {
     func fetchCatalog() async -> (formulae: [BrewPackage], casks: [BrewPackage], isCachedOrFetched: Bool) {
         await apiService.fetchCatalog()
     }
+
+    func fetchPopularityRanks() async -> [String: Int] {
+        await apiService.fetchPopularityRanks()
+    }
 }
