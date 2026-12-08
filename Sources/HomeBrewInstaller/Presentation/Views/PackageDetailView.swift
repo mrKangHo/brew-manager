@@ -49,9 +49,9 @@ struct PackageDetailView: View {
                         Divider()
                         LabeledContent(L("카테고리")) {
                             HStack(spacing: 4) {
-                                Image(systemName: PackageCategory.categorize(pkg).systemImage)
+                                Image(systemName: pkg.category.systemImage)
                                     .font(.system(size: 11))
-                                Text(PackageCategory.categorize(pkg).displayName)
+                                Text(pkg.category.displayName)
                                     .font(.system(size: 13, weight: .medium))
                             }
                         }

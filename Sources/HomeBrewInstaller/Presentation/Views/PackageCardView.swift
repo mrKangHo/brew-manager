@@ -15,9 +15,7 @@ struct PackageCardView: View {
 
     @State private var isHovered = false
 
-    private var category: PackageCategory {
-        PackageCategory.categorize(pkg)
-    }
+    private var category: PackageCategory { pkg.category }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {

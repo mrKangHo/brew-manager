@@ -48,8 +48,8 @@ enum PackageCategory: String, CaseIterable, Identifiable, Hashable {
     }
 
     /// Smart categorization based on package token, name, and description.
-    static func categorize(_ pkg: BrewPackage) -> PackageCategory {
-        let target = "\(pkg.name) \(pkg.displayName) \(pkg.desc)".lowercased()
+    static func categorize(name: String, displayName: String, desc: String) -> PackageCategory {
+        let target = "\(name) \(displayName) \(desc)".lowercased()
 
         if isDeveloperTool(target: target) { return .developer }
         if isAI(target: target) { return .ai }
