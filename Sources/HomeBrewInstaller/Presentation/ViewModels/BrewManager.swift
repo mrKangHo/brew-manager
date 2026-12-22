@@ -14,6 +14,7 @@ final class BrewManager: ObservableObject {
     @Published var isInstallingBrew: Bool = false
     @Published var brewInstallLog: String = ""
     @Published var isUpdatingAll: Bool = false
+    @Published var updateAllError: String?
     @Published var showPermissionsGuide: Bool = false
     @Published var caskPermissionsConfirmed: Bool = UserDefaults.standard.bool(forKey: BrewManager.caskPermissionsConfirmedKey)
 
@@ -79,10 +80,21 @@ final class BrewManager: ObservableObject {
         installedCasks = env.installedCasks
         outdatedFormulae = env.outdatedFormulae
         outdatedCasks = env.outdatedCasks
+        // Keep in-flight work, drop finished entries: the lists above are the
+        // source of truth, so a stale `.installed`/`.failed` would otherwise
+        // mask packages installed or removed outside the app.
+        states = states.filter { if case .working = $0.value { return true } else { return false } }
     }
 
     func state(for pkg: BrewPackage) -> InstallState {
-        if let s = states[pkg.id] { return s }
+        if let state = states[pkg.id] {
+            switch state {
+            case .working, .failed, .permissionNeeded:
+                return state
+            case .installed, .notInstalled:
+                break // Fall through and re-derive from the installed lists.
+            }
+        }
         let installed = pkg.kind == .formula ? installedFormulae.contains(pkg.name) : installedCasks.contains(pkg.name)
         return installed ? .installed : .notInstalled
     }
@@ -140,9 +152,24 @@ final class BrewManager: ObservableObject {
     func updateAll() async {
         guard let brew = brewExecutable else { return }
         isUpdatingAll = true
-        await managePackageUseCase.upgradeAll(brewPath: brew, hasOutdatedFormulae: !outdatedFormulae.isEmpty, hasOutdatedCasks: !outdatedCasks.isEmpty)
+        updateAllError = nil
+        let result = await managePackageUseCase.upgradeAll(
+            brewPath: brew,
+            hasOutdatedFormulae: !outdatedFormulae.isEmpty,
+            hasOutdatedCasks: !outdatedCasks.isEmpty
+        )
         isUpdatingAll = false
+        if !result.success {
+            updateAllError = Self.tail(of: result.output)
+        }
         await refreshStatus()
+    }
+
+    /// Brew output is long; the alert only needs the part that explains the failure.
+    private static func tail(of output: String) -> String {
+        let cleaned = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard cleaned.count > 600 else { return cleaned }
+        return "…" + String(cleaned.suffix(600))
     }
 
     func installHomebrew() async {

@@ -18,13 +18,20 @@ final class CatalogStore: ObservableObject {
         self.filterPackagesUseCase = filterPackagesUseCase
     }
 
-    func load() async {
-        guard formulae.isEmpty && casks.isEmpty else { return }
+    /// - Parameter force: re-run the load even when a catalog is already held,
+    ///   so a failed first attempt can be retried without restarting the app.
+    func load(force: Bool = false) async {
+        guard !isLoading else { return }
+        if !force && (!formulae.isEmpty || !casks.isEmpty) { return }
+
         isLoading = true
+        loadError = nil
+
         let result = await fetchCatalogUseCase.execute()
-        isLoading = false
+
         formulae = result.formulae
         casks = result.casks
+        isLoading = false
 
         if !result.success && formulae.isEmpty && casks.isEmpty {
             loadError = L("목록을 불러오지 못했습니다. 네트워크 연결을 확인해 주세요.")

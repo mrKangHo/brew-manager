@@ -77,6 +77,7 @@ struct ContentView: View {
     @State private var categoryCounts: [PackageCategory: Int] = [:]
     @State private var categoryPackages: [PackageCategory: [BrewPackage]] = [:]
     @State private var navPath: [BrewPackage] = []
+    @State private var isRefreshing = false
 
     static let pageSize = 30
 
@@ -189,20 +190,31 @@ struct ContentView: View {
         .sheet(isPresented: $brew.showPermissionsGuide) {
             PermissionsView(brew: brew, isPresented: $brew.showPermissionsGuide)
         }
-        .task {
-            async let r = PopularityService.fetchRanks()
-            async let c: Void = catalog.load()
-            ranks = await r
-            await c
-            rebuildSortedLists()
-            await brew.refreshStatus()
-            brew.maybeShowPermissionsGuide()
+        .task { await loadAll() }
+        .alert(
+            L("일부 패키지를 업데이트하지 못했습니다"),
+            isPresented: Binding(
+                get: { brew.updateAllError != nil },
+                set: { if !$0 { brew.updateAllError = nil } }
+            )
+        ) {
+            Button(L("확인"), role: .cancel) { brew.updateAllError = nil }
+        } message: {
+            Text(brew.updateAllError ?? "")
         }
         .onChange(of: selection) { visibleCount = Self.pageSize }
         .onChange(of: appliedSearchText) { visibleCount = Self.pageSize }
     }
 
-    @State private var isRefreshing = false
+    private func loadAll(force: Bool = false) async {
+        async let r = PopularityService.fetchRanks()
+        async let c: Void = catalog.load(force: force)
+        ranks = await r
+        await c
+        rebuildSortedLists()
+        await brew.refreshStatus()
+        brew.maybeShowPermissionsGuide()
+    }
 
     var sidebar: some View {
         VStack(spacing: 0) {
@@ -293,13 +305,20 @@ struct ContentView: View {
                     Spacer()
                 } else if let error = catalog.loadError, basePackages.isEmpty {
                     Spacer()
-                    VStack(spacing: 8) {
+                    VStack(spacing: 12) {
                         Image(systemName: "wifi.exclamationmark")
                             .font(.system(size: 32))
                             .foregroundStyle(.secondary)
                         Text(error)
                             .font(.system(size: 13))
                             .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                        Button(L("다시 시도")) {
+                            Task { await loadAll(force: true) }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                        .disabled(catalog.isLoading)
                     }
                     Spacer()
                 } else {
