@@ -7,16 +7,20 @@ struct FeaturedShelfView: View {
     let onSelect: (BrewPackage) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label(L("추천 앱 및 툴"), systemImage: "sparkles")
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 6) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 12, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.blue)
+                Text(L("추천 앱 및 툴"))
                     .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.primary)
+                    .tracking(-0.2)
                 Spacer()
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 14) {
+                HStack(spacing: 12) {
                     ForEach(packages.prefix(6)) { pkg in
                         featuredCard(pkg)
                     }
@@ -24,28 +28,39 @@ struct FeaturedShelfView: View {
                 .padding(.vertical, 2)
             }
         }
-        .padding(16)
-        .background(
-            ZStack {
-                LinearGradient(
-                    colors: [Color.blue.opacity(0.12), Color.purple.opacity(0.08), Color.indigo.opacity(0.04)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            }
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(18)
+        .background(shelfBackground)
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(
                     LinearGradient(
-                        colors: [Color.blue.opacity(0.25), Color.purple.opacity(0.15)],
+                        colors: [Color.white.opacity(0.18), Color.primary.opacity(0.06)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
-                    lineWidth: 1
+                    lineWidth: 0.8
                 )
         )
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private var shelfBackground: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(.regularMaterial)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color.blue.opacity(0.14),
+                            Color.purple.opacity(0.09),
+                            Color.indigo.opacity(0.04),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        }
     }
 
     private func featuredCard(_ pkg: BrewPackage) -> some View {
@@ -57,29 +72,35 @@ struct FeaturedShelfView: View {
                             image.resizable().scaledToFit()
                         } else {
                             Image(systemName: pkg.kind == .formula ? "terminal" : "app.badge")
-                                .font(.system(size: 24))
+                                .font(.system(size: 22))
+                                .symbolRenderingMode(.hierarchical)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 } else {
                     Image(systemName: pkg.kind == .formula ? "terminal" : "app.badge")
-                        .font(.system(size: 24))
+                        .font(.system(size: 22))
+                        .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(.secondary)
                 }
             }
-            .frame(width: 48, height: 48)
-            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-            .shadow(color: .black.opacity(0.1), radius: 3, y: 1.5)
+            .frame(width: 52, height: 52)
+            .background(Color(nsColor: .windowBackgroundColor).opacity(0.55))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .shadow(color: .black.opacity(0.10), radius: 4, x: 0, y: 2)
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 if let rank = ranks[pkg.name] {
                     Text("TOP #\(rank)")
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .font(.system(size: 9, weight: .bold, design: .rounded))
                         .foregroundStyle(.blue)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.blue.opacity(0.12), in: Capsule())
                 }
 
                 Text(pkg.displayName)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
 
                 Text(pkg.desc)
@@ -87,13 +108,16 @@ struct FeaturedShelfView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            .frame(width: 140, alignment: .leading)
+            .frame(width: 150, alignment: .leading)
         }
-        .padding(10)
-        .background(Color(nsColor: .controlBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .shadow(color: .black.opacity(0.04), radius: 2, y: 1)
-        .contentShape(Rectangle())
+        .padding(11)
+        .background(Color(nsColor: .controlBackgroundColor).opacity(0.72), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.primary.opacity(0.06), lineWidth: 0.7)
+        )
+        .shadow(color: .black.opacity(0.05), radius: 3, x: 0, y: 1)
+        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .onTapGesture { onSelect(pkg) }
     }
 }
