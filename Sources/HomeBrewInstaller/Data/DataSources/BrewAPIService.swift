@@ -16,6 +16,7 @@ final class BrewAPIService: @unchecked Sendable {
 
     private var formulaCachePath: URL { cacheDir.appendingPathComponent("formula.json") }
     private var caskCachePath: URL { cacheDir.appendingPathComponent("cask.json") }
+    private var ranksCachePath: URL { cacheDir.appendingPathComponent("ranks.json") }
 
     func fetchCatalog() async -> (formulae: [BrewPackage], casks: [BrewPackage], isCachedOrFetched: Bool) {
         async let f = loadOne(url: formulaURL, cachePath: formulaCachePath)
@@ -29,6 +30,23 @@ final class BrewAPIService: @unchecked Sendable {
 
         let success = (formulaData != nil || caskData != nil)
         return (formulae, casks, success)
+    }
+
+    /// Popularity ranks, cached for the same 24h window as the catalog.
+    func fetchPopularityRanks() async -> [String: Int] {
+        if let attrs = try? FileManager.default.attributesOfItem(atPath: ranksCachePath.path),
+           let modDate = attrs[.modificationDate] as? Date,
+           Date().timeIntervalSince(modDate) < maxCacheAge,
+           let cached = try? Data(contentsOf: ranksCachePath),
+           let ranks = try? JSONDecoder().decode([String: Int].self, from: cached) {
+            return ranks
+        }
+
+        let ranks = await PopularityService.fetchRanks()
+        if !ranks.isEmpty, let encoded = try? JSONEncoder().encode(ranks) {
+            try? encoded.write(to: ranksCachePath, options: .atomic)
+        }
+        return ranks
     }
 
     private func loadOne(url: URL, cachePath: URL) async -> Data? {

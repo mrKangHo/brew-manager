@@ -9,8 +9,10 @@ final class FilterPackagesUseCase: FilterPackagesUseCaseProtocol {
 
     func filter(packages: [BrewPackage], query: String, category: PackageCategory?) -> [BrewPackage] {
         var result = packages
-        if let cat = category, cat != .other {
-            result = result.filter { PackageCategory.categorize($0) == cat }
+        // `nil` means "every category". Other used to be excluded here, which
+        // made selecting the "Other" category show the whole catalog.
+        if let category {
+            result = result.filter { $0.category == category }
         }
 
         let cleanQuery = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()

@@ -70,14 +70,15 @@ struct ContentView: View {
 
     @State private var viewMode: ViewMode = .grid
     @State private var sortOption: SortOption = .rank
-    @State private var ranks: [String: Int] = [:]
     @State private var showInstallSheet = false
     @State private var visibleCount = pageSize
     @State private var sortedAll: [BrewPackage] = []
     @State private var categoryCounts: [PackageCategory: Int] = [:]
-    @State private var categoryPackages: [PackageCategory: [BrewPackage]] = [:]
     @State private var navPath: [BrewPackage] = []
     @State private var isRefreshing = false
+
+    /// Popularity ranks live in `CatalogStore` so the view never reaches into a data source.
+    private var ranks: [String: Int] { catalog.ranks }
 
     static let pageSize = 30
 
@@ -90,7 +91,7 @@ struct ContentView: View {
             case .updates: return outdatedPackages
             }
         case .category(let c):
-            return categoryPackages[c] ?? []
+            return catalog.filter(packages: sortedAll, query: "", category: c)
         }
     }
 
@@ -136,13 +137,7 @@ struct ContentView: View {
 
 
     var filteredPackages: [BrewPackage] {
-        let query = appliedSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return sortedBasePackages }
-        return sortedBasePackages.filter {
-            $0.displayName.localizedCaseInsensitiveContains(query) ||
-            $0.name.localizedCaseInsensitiveContains(query) ||
-            $0.desc.localizedCaseInsensitiveContains(query)
-        }
+        catalog.filter(packages: sortedBasePackages, query: appliedSearchText, category: nil)
     }
 
 
@@ -157,19 +152,15 @@ struct ContentView: View {
 
     private func rebuildSortedLists() {
         sortedAll = Self.sortByRank(catalog.formulae + catalog.casks, ranks: ranks)
-        rebuildCategoryData()
+        rebuildCategoryCounts()
     }
 
 
-    private func rebuildCategoryData() {
-        var catMap: [PackageCategory: [BrewPackage]] = [:]
+    private func rebuildCategoryCounts() {
         var counts: [PackageCategory: Int] = [:]
         for pkg in sortedAll {
-            let cat = PackageCategory.categorize(pkg)
-            catMap[cat, default: []].append(pkg)
-            counts[cat, default: 0] += 1
+            counts[pkg.category, default: 0] += 1
         }
-        categoryPackages = catMap
         categoryCounts = counts
     }
 
@@ -207,10 +198,7 @@ struct ContentView: View {
     }
 
     private func loadAll(force: Bool = false) async {
-        async let r = PopularityService.fetchRanks()
-        async let c: Void = catalog.load(force: force)
-        ranks = await r
-        await c
+        await catalog.load(force: force)
         rebuildSortedLists()
         await brew.refreshStatus()
         brew.maybeShowPermissionsGuide()

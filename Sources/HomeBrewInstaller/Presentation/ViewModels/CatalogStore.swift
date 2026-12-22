@@ -4,6 +4,7 @@ import Foundation
 final class CatalogStore: ObservableObject {
     @Published var formulae: [BrewPackage] = []
     @Published var casks: [BrewPackage] = []
+    @Published var ranks: [String: Int] = [:]
     @Published var isLoading = false
     @Published var loadError: String?
 
@@ -27,7 +28,10 @@ final class CatalogStore: ObservableObject {
         isLoading = true
         loadError = nil
 
-        let result = await fetchCatalogUseCase.execute()
+        async let catalogResult = fetchCatalogUseCase.execute()
+        async let rankResult = fetchCatalogUseCase.fetchPopularityRanks()
+        let result = await catalogResult
+        ranks = await rankResult
 
         formulae = result.formulae
         casks = result.casks
